@@ -1,0 +1,86 @@
+{
+ "fingerprints":
+ [
+  {
+   "name":"CINC ZCLS_AB_C_1===================CCAU.abap",
+   "fingerprint":"ISw+9DgFJ145wJhc8sBB/4bHBzK4XcCmFkYfwhKjCKkH3U3tccjFgFbaFMivfyzyBnJxJeC8jDl+Tx3K/VXE4Q=="
+  },
+  {
+   "name":"CINC ZCLS_AB_C_1===================CCDEF.abap",
+   "fingerprint":"F+jJvjNZ0B0dbOWABI9GsTYqCjUe8hEo67p51NgtVxw0hJ3QzqO0TGY/64M6dGSj8AaywapDCaOCEgg2RKUNLA=="
+  },
+  {
+   "name":"CINC ZCLS_AB_C_1===================CCIMP.abap",
+   "fingerprint":"Wzyc3feQsU9N4EFtfdz8I8xyTs1bYD0XwNbjXs0GRNG3dxQJEtiJv5kCUmBMw1PjyH6Lk44G6sG05YVVuctvRg=="
+  },
+  {
+   "name":"CINC ZCLS_AB_C_1===================CCMAC.abap",
+   "fingerprint":"cDY7h4mrZab3Xh0ypcfRMokkDWlGqW1JeWbgTOsVJdD7fmptCnd9kLbAF/ZRWK/D8aQ6Hbew0vwtNdPJzs6NbQ=="
+  },
+  {
+   "name":"CLAS ZCLS_AB_C_1.asx.json",
+   "fingerprint":"C3ZyfBxCrZzdog0RJMVeshJrA3JmyfjPDNtRRtqsz6gB7BDZW+zrwrB9dteujqe9h3mN2d2L2SQT0XRVoZ7rFg=="
+  },
+  {
+   "name":"CLSD ZCLS_AB_C_1.abap",
+   "fingerprint":"0QBRPRKGpT8U4pkzdqw0uvj9c2g3+rrSZMla0k9Jw7wyAQRovtR7Yu6eNOF/W4EF1J2c7+9mKtdp40ZDnBDxbQ=="
+  },
+  {
+   "name":"CPRI ZCLS_AB_C_1.abap",
+   "fingerprint":"xV+V5/zJihhLofxlIfViD+cRcSiOlzGsfzzBtGtCgHZZ6ejHp9z+qQvA5DkGDz4v6Q+nxN+02ZuvwGwLiR2sbg=="
+  },
+  {
+   "name":"CPRO ZCLS_AB_C_1.abap",
+   "fingerprint":"1dOl9n6PTidWKU/tRwdIWNGWU94l3pPoWRTatLEj95L6IcofnZZ37qV4bq+SzmGC/HHalx83L7SwA8HkxNxzUw=="
+  },
+  {
+   "name":"CPUB ZCLS_AB_C_1.abap",
+   "fingerprint":"X1/+xFHLzQrpwzQZFLDm/OKe4JB7HD4DKnu4UHJa519q5iPwuG8AXuIJO1PzRunSNfkSNr0SoJVWl5BAaptN+g=="
+  },
+  {
+   "name":"METH APPLY_MAX_ROWS.abap",
+   "fingerprint":"CxS+As9rvxW3d4IdNriyvvyNo4b2MuO31d9S9ZUnSCotHaMbVRymoG03SGZ22nBcg0d7KN6uHNJxWUDI45/W0A=="
+  },
+  {
+   "name":"METH BUILD_DEMO_DATA.abap",
+   "fingerprint":"1PvbOH1lRWpg3DuLx8mNeaWKyH2Dv7tHIu+Ojm+d/K6N20a6FZrHKbvvKZOCN1aZCiNbk+UVwjXCjzQtjFSyxg=="
+  },
+  {
+   "name":"METH GET_DATA.abap",
+   "fingerprint":"nAMf5dX1kRvxxvr5+Bs/N3eN3FIcrhb0TdIknQSEcWhfg6hkQhEZSk9wjie0qLLzkZwnyJw4y/eprm2LxzienQ=="
+  },
+  {
+   "name":"METH IF_OO_ADT_CLASSRUN~MAIN.abap",
+   "fingerprint":"JI2uRoACsUZtvJ+zD8mmabORV+Kv0JzCtdJ6+hTkXxpGBAKgBGHaJ4kHhWsMPYXm4yAyfBhUjTMrV6VMFxct3A=="
+  },
+  {
+   "name":"METH IS_HEADER_OPEN.abap",
+   "fingerprint":"CVEfS3IDLjrNLLeD2k3+A0Tf/cr7y6RVRUdmzXJWUKKQ5f1Y0pzsXh159wTjNfQuNgSZ+TrYecicqCMRqWjpPA=="
+  },
+  {
+   "name":"METH IS_ITEM_OPEN.abap",
+   "fingerprint":"4kxvGCe6QWjCMC5O8cc46azYX5CgzO/06ZCFLqRD9wc7jrLlcDTOZXZrecqvNc+vO1837XmXCYjPPfme8GGAPQ=="
+  },
+  {
+   "name":"METH IS_RECENT.abap",
+   "fingerprint":"I6fLo1s2Ajx+MEokjw+bNwhNu9wOXnx5QuyIK01a+lsicOZKbC5IxnyperziiX2LkzofriBh3l/z56t3YmNVWg=="
+  },
+  {
+   "name":"METH IS_VALID_SALES_ORG.abap",
+   "fingerprint":"Y69fg0VsZwxNWpGbPzpcn9G9D29bWtvnoCIWDwLkdBv+QJJRouCvN8FMeH3VhWHXKkv9sOI7ANUqpGnHabZklg=="
+  },
+  {
+   "name":"METH POST_PROCESS.abap",
+   "fingerprint":"xCvztIDpdNhRVlShj0zQkwz9XWOPdIfuhjZIgDvJuRLjyhYMcetmRwVs0EccgCcK8cMBmp0iYMSa8Upg96G8fQ=="
+  },
+  {
+   "name":"METH RECENT_ICON.abap",
+   "fingerprint":"DNLnbpDfCPHJKbGUR4+4bzozMKxb9x4vQALCgFfUdl/TezO/1fRlCGZVpui8xfYXXlItmnBjKo2b+KZMRHqM3Q=="
+  },
+  {
+   "name":"REPS ZCLS_AB_C_1===================CT.abap",
+   "fingerprint":"VdlakY2m13OGdpqHG0YNXZhG60Ykyx69dhaL99qTuAYssmsFV6MMT4sqR56vUymSzyC1KFMffcR621ZPKsi0pw=="
+  }
+ ],
+ "fingerprintAll":"ZTbYBcQV0JPUpOfnFEErF+SX3NqGliMsLbe75R1/0FreN4bIUiFav8bzEQZc49+4mI0ao+3AIZsJ3coNG6jXaA=="
+}
