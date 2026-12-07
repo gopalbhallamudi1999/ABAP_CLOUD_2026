@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "ZAB_C",
   "repositoryLayout": {
+    "fingerprintSeckey": "/BYOG/FPRINT_RT/469A1AC24B0E1FD1BCCDA1BA2E1C13FD_0",
     "format": "json",
-    "formatVersion": "6",
+    "formatVersion": "11",
+    "keepClient": "false",
     "metaInformation": ".gctsmetadata/",
-    "tableContent": "true",
-    "keepClient": "false"
+    "tableContent": "true"
   }
 }
