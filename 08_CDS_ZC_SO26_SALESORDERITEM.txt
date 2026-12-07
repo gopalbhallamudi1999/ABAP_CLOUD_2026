@@ -1,0 +1,21 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Sales Order Item - Projection'
+@Metadata.allowExtensions: true
+define view entity ZC_SO26_SalesOrderItem
+  as projection on ZR_SO26_SalesOrderItem
+{
+  key ItemUUID,
+      OrderUUID,
+      ItemNo,
+      ProductID,
+      ProductName,
+      Quantity,
+      QuantityUnit,
+      NetPrice,
+      NetAmount,
+      CurrencyCode,
+      LocalLastChangedAt,
+
+      /* Associations */
+      _SalesOrder : redirected to parent ZC_SO26_SalesOrder
+}

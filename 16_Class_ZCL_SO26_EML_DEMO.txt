@@ -1,0 +1,113 @@
+"! Shows how to use the Sales Order business object from ABAP code
+"! with EML (Entity Manipulation Language). Run it with F9.
+"! It creates an order with two items, reads it back and confirms it.
+CLASS zcl_so26_eml_demo DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+ENDCLASS.
+
+
+
+CLASS zcl_so26_eml_demo IMPLEMENTATION.
+
+  METHOD if_oo_adt_classrun~main.
+    DATA delivery_date TYPE d.
+    delivery_date = cl_abap_context_info=>get_system_date( ) + 10.
+
+    " 1) Create a sales order with two items in one call.
+    "    Order number, order date, status, item numbers and net amounts
+    "    are filled by the business logic (determinations).
+    MODIFY ENTITIES OF zr_so26_salesorder
+      ENTITY SalesOrder
+        CREATE FIELDS ( CustomerID CustomerName SalesOrg DeliveryDate CurrencyCode Note )
+        WITH VALUE #( ( %cid         = 'ORDER_1'
+                        CustomerID   = 'C100099'
+                        CustomerName = 'Lakeside Hardware Stores'
+                        SalesOrg     = '1010'
+                        DeliveryDate = delivery_date
+                        CurrencyCode = 'INR'
+                        Note         = 'Created with EML' ) )
+        CREATE BY \_Item
+        FIELDS ( ProductID ProductName Quantity QuantityUnit NetPrice )
+        WITH VALUE #( ( %cid_ref = 'ORDER_1'
+                        %target  = VALUE #(
+                          ( %cid         = 'ITEM_1'
+                            ProductID    = 'LAPTOP-15'
+                            ProductName  = 'Laptop 15 inch'
+                            Quantity     = 2
+                            QuantityUnit = 'EA'
+                            NetPrice     = '65000.00' )
+                          ( %cid         = 'ITEM_2'
+                            ProductID    = 'MOUSE-W'
+                            ProductName  = 'Wireless Mouse'
+                            Quantity     = 2
+                            QuantityUnit = 'EA'
+                            NetPrice     = '950.00' ) ) ) )
+      MAPPED DATA(mapped)
+      FAILED DATA(failed)
+      REPORTED DATA(reported).
+
+    IF failed IS NOT INITIAL.
+      out->write( 'Creating the sales order failed.' ).
+      RETURN.
+    ENDIF.
+
+    " 2) Save. Validations run now.
+    COMMIT ENTITIES
+      RESPONSE OF zr_so26_salesorder
+      FAILED DATA(commit_failed)
+      REPORTED DATA(commit_reported).
+
+    IF commit_failed IS NOT INITIAL.
+      out->write( 'Saving failed:' ).
+      LOOP AT commit_reported-salesorder INTO DATA(order_message).
+        IF order_message-%msg IS BOUND.
+          out->write( order_message-%msg->if_message~get_text( ) ).
+        ENDIF.
+      ENDLOOP.
+      LOOP AT commit_reported-item INTO DATA(item_message).
+        IF item_message-%msg IS BOUND.
+          out->write( item_message-%msg->if_message~get_text( ) ).
+        ENDIF.
+      ENDLOOP.
+      RETURN.
+    ENDIF.
+
+    " 3) Read the new order and its items back
+    DATA(order_uuid) = mapped-salesorder[ 1 ]-OrderUUID.
+
+    READ ENTITIES OF zr_so26_salesorder
+      ENTITY SalesOrder
+        ALL FIELDS WITH VALUE #( ( OrderUUID = order_uuid ) )
+      RESULT DATA(orders)
+      ENTITY SalesOrder BY \_Item
+        ALL FIELDS WITH VALUE #( ( OrderUUID = order_uuid ) )
+      RESULT DATA(items).
+
+    DATA(sales_order) = orders[ 1 ].
+    out->write( |Created sales order { sales_order-OrderID } for { sales_order-CustomerName }| ).
+    out->write( |Order date { sales_order-OrderDate DATE = USER }, status { sales_order-OverallStatus }| ).
+    LOOP AT items INTO DATA(item).
+      out->write( |  Item { item-ItemNo }: { item-Quantity } x { item-ProductName } = { item-NetAmount } { item-CurrencyCode }| ).
+    ENDLOOP.
+
+    " 4) Confirm the order with the business action
+    MODIFY ENTITIES OF zr_so26_salesorder
+      ENTITY SalesOrder
+        EXECUTE confirmOrder FROM VALUE #( ( OrderUUID = order_uuid ) )
+      FAILED DATA(action_failed).
+
+    IF action_failed IS INITIAL.
+      COMMIT ENTITIES.
+      out->write( |Sales order { sales_order-OrderID } confirmed.| ).
+    ELSE.
+      ROLLBACK ENTITIES.
+      out->write( |Sales order { sales_order-OrderID } could not be confirmed.| ).
+    ENDIF.
+  ENDMETHOD.
+
+ENDCLASS.

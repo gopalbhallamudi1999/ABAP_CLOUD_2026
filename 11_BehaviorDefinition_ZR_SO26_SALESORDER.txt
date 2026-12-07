@@ -1,0 +1,87 @@
+managed implementation in class zbp_r_so26_salesorder unique;
+strict ( 2 );
+
+define behavior for ZR_SO26_SalesOrder alias SalesOrder
+persistent table zso26_head
+lock master
+authorization master ( global )
+etag master LocalLastChangedAt
+{
+  create;
+  update ( features : instance );
+  delete ( features : instance );
+  association _Item { create; }
+
+  field ( readonly, numbering : managed ) OrderUUID;
+  field ( readonly ) OrderID, OverallStatus,
+                     CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) CustomerName, SalesOrg;
+
+  // Business actions
+  action ( features : instance ) confirmOrder result [1] $self;
+  action ( features : instance ) cancelOrder  result [1] $self;
+
+  // Order number, order date, currency and status for new orders
+  determination setInitialValues on modify { create; }
+
+  // Checks before saving
+  validation validateCustomer on save { create; field CustomerName, SalesOrg; }
+  validation validateDates    on save { create; field OrderDate, DeliveryDate; }
+
+  mapping for zso26_head
+  {
+    OrderUUID          = order_uuid;
+    OrderID            = order_id;
+    CustomerID         = customer_id;
+    CustomerName       = customer_name;
+    SalesOrg           = sales_org;
+    OrderDate          = order_date;
+    DeliveryDate       = delivery_date;
+    CurrencyCode       = currency_code;
+    OverallStatus      = overall_status;
+    Note               = note;
+    CreatedBy          = created_by;
+    CreatedAt          = created_at;
+    LastChangedBy      = last_changed_by;
+    LastChangedAt      = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+
+define behavior for ZR_SO26_SalesOrderItem alias Item
+persistent table zso26_item
+lock dependent by _SalesOrder
+authorization dependent by _SalesOrder
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+  association _SalesOrder;
+
+  field ( readonly, numbering : managed ) ItemUUID;
+  field ( readonly ) OrderUUID, ItemNo, NetAmount, CurrencyCode, LocalLastChangedAt;
+  field ( mandatory ) ProductID, Quantity, NetPrice;
+
+  // Item number, unit and currency for new items
+  determination setItemDefaults on modify { create; }
+
+  // Net amount = quantity x net price
+  determination calculateNetAmount on modify { create; field Quantity, NetPrice; }
+
+  validation validateQuantity on save { create; field Quantity; }
+
+  mapping for zso26_item
+  {
+    ItemUUID           = item_uuid;
+    OrderUUID          = order_uuid;
+    ItemNo             = item_no;
+    ProductID          = product_id;
+    ProductName        = product_name;
+    Quantity           = quantity;
+    QuantityUnit       = quantity_unit;
+    NetPrice           = net_price;
+    NetAmount          = net_amount;
+    CurrencyCode       = currency_code;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}

@@ -1,0 +1,127 @@
+"! Fills the sales order tables with demo data.
+"! Run it with F9 (Run As > ABAP Application (Console)).
+"! Every run deletes the old demo data and creates it again.
+CLASS zcl_so26_data_generator DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+
+  PRIVATE SECTION.
+    TYPES: BEGIN OF ty_customer,
+             id     TYPE zso26_head-customer_id,
+             name   TYPE zso26_head-customer_name,
+             org    TYPE zso26_head-sales_org,
+             status TYPE zso26_head-overall_status,
+           END OF ty_customer,
+           tt_customers TYPE STANDARD TABLE OF ty_customer WITH EMPTY KEY.
+
+    TYPES: BEGIN OF ty_product,
+             id    TYPE zso26_item-product_id,
+             name  TYPE zso26_item-product_name,
+             price TYPE zso26_item-net_price,
+           END OF ty_product,
+           tt_products TYPE STANDARD TABLE OF ty_product WITH EMPTY KEY.
+
+    METHODS new_uuid
+      RETURNING VALUE(rv_uuid) TYPE sysuuid_x16.
+ENDCLASS.
+
+
+
+CLASS zcl_so26_data_generator IMPLEMENTATION.
+
+  METHOD if_oo_adt_classrun~main.
+    DATA lt_head          TYPE STANDARD TABLE OF zso26_head WITH EMPTY KEY.
+    DATA lt_item          TYPE STANDARD TABLE OF zso26_item WITH EMPTY KEY.
+    DATA lv_now           TYPE timestampl.
+    DATA lv_qty           TYPE zso26_item-quantity.
+    DATA lv_amount        TYPE zso26_item-net_amount.
+    DATA lv_product_index TYPE i.
+
+    DATA(lv_today) = cl_abap_context_info=>get_system_date( ).
+    DATA(lv_user)  = cl_abap_context_info=>get_user_technical_name( ).
+    GET TIME STAMP FIELD lv_now.
+
+    " Status: O = Open, C = Confirmed, X = Cancelled
+    DATA(lt_customers) = VALUE tt_customers(
+      ( id = 'C100001' name = 'Sunrise Retail Pvt Ltd'    org = '1010' status = 'O' )
+      ( id = 'C100002' name = 'Blue Lotus Traders'        org = '1010' status = 'C' )
+      ( id = 'C100003' name = 'Green Valley Foods'        org = '1020' status = 'O' )
+      ( id = 'C100004' name = 'Metro Electronics Hub'     org = '1020' status = 'X' )
+      ( id = 'C100005' name = 'Coastal Engineering Works' org = '1010' status = 'C' )
+      ( id = 'C100006' name = 'Silver Oak Hospitality'    org = '1030' status = 'O' ) ).
+
+    DATA(lt_products) = VALUE tt_products(
+      ( id = 'LAPTOP-15'  name = 'Laptop 15 inch'        price = '65000.00' )
+      ( id = 'MONITOR-27' name = 'Monitor 27 inch'       price = '18500.00' )
+      ( id = 'KEYBOARD-W' name = 'Wireless Keyboard'     price = '2200.00' )
+      ( id = 'MOUSE-W'    name = 'Wireless Mouse'        price = '950.00' )
+      ( id = 'DOCK-USBC'  name = 'USB-C Docking Station' price = '8900.00' )
+      ( id = 'HEADSET-BT' name = 'Bluetooth Headset'     price = '4500.00' ) ).
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+      DATA(lv_order_no)   = sy-tabix.
+      DATA(lv_order_uuid) = new_uuid( ).
+
+      APPEND VALUE #( order_uuid            = lv_order_uuid
+                      order_id              = lv_order_no
+                      customer_id           = ls_customer-id
+                      customer_name         = ls_customer-name
+                      sales_org             = ls_customer-org
+                      order_date            = lv_today - lv_order_no
+                      delivery_date         = lv_today + 7 * lv_order_no
+                      currency_code         = 'INR'
+                      overall_status        = ls_customer-status
+                      note                  = 'Demo data'
+                      created_by            = lv_user
+                      created_at            = lv_now
+                      last_changed_by       = lv_user
+                      last_changed_at       = lv_now
+                      local_last_changed_at = lv_now ) TO lt_head.
+
+      " Three items per order, picked from the product list
+      DO 3 TIMES.
+        DATA(lv_item_index) = sy-index.
+        lv_product_index = ( lv_order_no + lv_item_index ) MOD lines( lt_products ) + 1.
+        DATA(ls_product) = lt_products[ lv_product_index ].
+
+        lv_qty    = lv_order_no + lv_item_index.
+        lv_amount = ls_product-price * lv_qty.
+
+        APPEND VALUE #( item_uuid             = new_uuid( )
+                        order_uuid            = lv_order_uuid
+                        item_no               = lv_item_index * 10
+                        product_id            = ls_product-id
+                        product_name          = ls_product-name
+                        quantity              = lv_qty
+                        quantity_unit         = 'EA'
+                        net_price             = ls_product-price
+                        net_amount            = lv_amount
+                        currency_code         = 'INR'
+                        local_last_changed_at = lv_now ) TO lt_item.
+      ENDDO.
+    ENDLOOP.
+
+    DELETE FROM zso26_item.
+    DELETE FROM zso26_head.
+    INSERT zso26_head FROM TABLE @lt_head.
+    INSERT zso26_item FROM TABLE @lt_item.
+    COMMIT WORK.
+
+    out->write( |{ lines( lt_head ) } sales orders and { lines( lt_item ) } items created.| ).
+  ENDMETHOD.
+
+
+  METHOD new_uuid.
+    TRY.
+        rv_uuid = cl_system_uuid=>create_uuid_x16_static( ).
+      CATCH cx_uuid_error.
+        " Practically never happens
+        CLEAR rv_uuid.
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.

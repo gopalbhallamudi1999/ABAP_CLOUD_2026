@@ -1,0 +1,13 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Sales Order Total'
+define view entity ZI_SO26_OrderTotal
+  as select from zso26_item
+{
+  key order_uuid        as OrderUUID,
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      sum( net_amount ) as TotalAmount,
+      currency_code     as CurrencyCode
+}
+group by
+  order_uuid,
+  currency_code

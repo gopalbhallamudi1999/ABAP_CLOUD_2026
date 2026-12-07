@@ -1,0 +1,40 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Sales Order'
+define root view entity ZR_SO26_SalesOrder
+  as select from zso26_head
+  composition [0..*] of ZR_SO26_SalesOrderItem as _Item
+  association [0..1] to ZI_SO26_OrderTotal     as _Total on $projection.OrderUUID = _Total.OrderUUID
+{
+  key order_uuid            as OrderUUID,
+      @EndUserText.label: 'Order Number'
+      order_id              as OrderID,
+      @EndUserText.label: 'Customer ID'
+      customer_id           as CustomerID,
+      @EndUserText.label: 'Customer Name'
+      customer_name         as CustomerName,
+      @EndUserText.label: 'Sales Organization'
+      sales_org             as SalesOrg,
+      @EndUserText.label: 'Order Date'
+      order_date            as OrderDate,
+      @EndUserText.label: 'Delivery Date'
+      delivery_date         as DeliveryDate,
+      @EndUserText.label: 'Currency'
+      currency_code         as CurrencyCode,
+      @EndUserText.label: 'Status'
+      overall_status        as OverallStatus,
+      @EndUserText.label: 'Note'
+      note                  as Note,
+      @Semantics.user.createdBy: true
+      created_by            as CreatedBy,
+      @Semantics.systemDateTime.createdAt: true
+      created_at            as CreatedAt,
+      @Semantics.user.localInstanceLastChangedBy: true
+      last_changed_by       as LastChangedBy,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at       as LastChangedAt,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+
+      _Item,
+      _Total
+}

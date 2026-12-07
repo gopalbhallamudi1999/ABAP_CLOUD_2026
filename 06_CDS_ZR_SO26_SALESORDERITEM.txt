@@ -1,0 +1,32 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Sales Order Item'
+define view entity ZR_SO26_SalesOrderItem
+  as select from zso26_item
+  association to parent ZR_SO26_SalesOrder as _SalesOrder on $projection.OrderUUID = _SalesOrder.OrderUUID
+{
+  key item_uuid             as ItemUUID,
+      order_uuid            as OrderUUID,
+      @EndUserText.label: 'Item'
+      item_no               as ItemNo,
+      @EndUserText.label: 'Product ID'
+      product_id            as ProductID,
+      @EndUserText.label: 'Product'
+      product_name          as ProductName,
+      @EndUserText.label: 'Quantity'
+      @Semantics.quantity.unitOfMeasure: 'QuantityUnit'
+      quantity              as Quantity,
+      @EndUserText.label: 'Unit'
+      quantity_unit         as QuantityUnit,
+      @EndUserText.label: 'Net Price'
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      net_price             as NetPrice,
+      @EndUserText.label: 'Net Amount'
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      net_amount            as NetAmount,
+      @EndUserText.label: 'Currency'
+      currency_code         as CurrencyCode,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+
+      _SalesOrder
+}

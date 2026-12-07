@@ -1,0 +1,86 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'Sales Order',
+    typeNamePlural: 'Sales Orders',
+    title: { type: #STANDARD, value: 'OrderID' },
+    description: { type: #STANDARD, value: 'CustomerName' }
+  },
+  presentationVariant: [{
+    sortOrder: [{ by: 'OrderID', direction: #DESC }],
+    visualizations: [{ type: #AS_LINEITEM }]
+  }]
+}
+annotate entity ZC_SO26_SalesOrder with
+{
+  @UI.facet: [
+    { id: 'OrderDetails', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Order Details', position: 10 },
+    { id: 'OrderItems',   purpose: #STANDARD, type: #LINEITEM_REFERENCE,      label: 'Items',         position: 20, targetElement: '_Item' }
+  ]
+  @UI.hidden: true
+  OrderUUID;
+
+  @UI.lineItem:       [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  @UI.selectionField: [{ position: 10 }]
+  OrderID;
+
+  @UI.identification: [{ position: 20 }]
+  CustomerID;
+
+  @UI.lineItem:       [{ position: 20, importance: #HIGH }]
+  @UI.identification: [{ position: 30 }]
+  @UI.selectionField: [{ position: 20 }]
+  CustomerName;
+
+  @UI.lineItem:       [{ position: 30, importance: #MEDIUM }]
+  @UI.identification: [{ position: 40 }]
+  @UI.selectionField: [{ position: 30 }]
+  SalesOrg;
+
+  @UI.lineItem:       [{ position: 40, importance: #MEDIUM }]
+  @UI.identification: [{ position: 50 }]
+  OrderDate;
+
+  @UI.lineItem:       [{ position: 50, importance: #MEDIUM }]
+  @UI.identification: [{ position: 60 }]
+  DeliveryDate;
+
+  @UI.lineItem:       [{ position: 60, importance: #HIGH }]
+  @UI.identification: [{ position: 70 }]
+  TotalAmount;
+
+  @UI.identification: [{ position: 80 }]
+  CurrencyCode;
+
+  @UI.lineItem: [
+    { position: 70, importance: #HIGH },
+    { type: #FOR_ACTION, dataAction: 'confirmOrder', label: 'Confirm Order' },
+    { type: #FOR_ACTION, dataAction: 'cancelOrder',  label: 'Cancel Order' }
+  ]
+  @UI.identification: [
+    { position: 90 },
+    { type: #FOR_ACTION, dataAction: 'confirmOrder', label: 'Confirm Order' },
+    { type: #FOR_ACTION, dataAction: 'cancelOrder',  label: 'Cancel Order' }
+  ]
+  @UI.selectionField: [{ position: 40 }]
+  OverallStatus;
+
+  @UI.identification: [{ position: 100 }]
+  Note;
+
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

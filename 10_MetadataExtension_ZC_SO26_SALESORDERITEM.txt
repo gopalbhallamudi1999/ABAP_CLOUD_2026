@@ -1,0 +1,51 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'Item',
+    typeNamePlural: 'Items',
+    title: { type: #STANDARD, value: 'ProductName' },
+    description: { type: #STANDARD, value: 'ProductID' }
+  },
+  presentationVariant: [{
+    sortOrder: [{ by: 'ItemNo', direction: #ASC }],
+    visualizations: [{ type: #AS_LINEITEM }]
+  }]
+}
+annotate entity ZC_SO26_SalesOrderItem with
+{
+  @UI.facet: [
+    { id: 'ItemDetails', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Item Details', position: 10 }
+  ]
+  @UI.hidden: true
+  ItemUUID;
+
+  @UI.hidden: true
+  OrderUUID;
+
+  @UI.lineItem:       [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  ItemNo;
+
+  @UI.lineItem:       [{ position: 20, importance: #HIGH }]
+  @UI.identification: [{ position: 20 }]
+  ProductID;
+
+  @UI.lineItem:       [{ position: 30, importance: #HIGH }]
+  @UI.identification: [{ position: 30 }]
+  ProductName;
+
+  @UI.lineItem:       [{ position: 40, importance: #HIGH }]
+  @UI.identification: [{ position: 40 }]
+  Quantity;
+
+  @UI.lineItem:       [{ position: 50, importance: #MEDIUM }]
+  @UI.identification: [{ position: 50 }]
+  NetPrice;
+
+  @UI.lineItem:       [{ position: 60, importance: #HIGH }]
+  @UI.identification: [{ position: 60 }]
+  NetAmount;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

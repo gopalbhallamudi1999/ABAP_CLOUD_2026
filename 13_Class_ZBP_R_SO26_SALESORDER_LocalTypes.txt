@@ -1,0 +1,319 @@
+"! Business logic for the Sales Order header
+CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    CONSTANTS:
+      BEGIN OF order_status,
+        open      TYPE c LENGTH 1 VALUE 'O',
+        confirmed TYPE c LENGTH 1 VALUE 'C',
+        cancelled TYPE c LENGTH 1 VALUE 'X',
+      END OF order_status.
+
+    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
+      IMPORTING REQUEST requested_authorizations FOR SalesOrder RESULT result.
+
+    METHODS get_instance_features FOR INSTANCE FEATURES
+      IMPORTING keys REQUEST requested_features FOR SalesOrder RESULT result.
+
+    METHODS confirmOrder FOR MODIFY
+      IMPORTING keys FOR ACTION SalesOrder~confirmOrder RESULT result.
+
+    METHODS cancelOrder FOR MODIFY
+      IMPORTING keys FOR ACTION SalesOrder~cancelOrder RESULT result.
+
+    METHODS setInitialValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR SalesOrder~setInitialValues.
+
+    METHODS validateCustomer FOR VALIDATE ON SAVE
+      IMPORTING keys FOR SalesOrder~validateCustomer.
+
+    METHODS validateDates FOR VALIDATE ON SAVE
+      IMPORTING keys FOR SalesOrder~validateDates.
+ENDCLASS.
+
+
+CLASS lhc_salesorder IMPLEMENTATION.
+
+  METHOD get_global_authorizations.
+    " Demo: every user may create, change and delete sales orders.
+    " In a real app, check an authorization object here.
+    IF requested_authorizations-%create = if_abap_behv=>mk-on.
+      result-%create = if_abap_behv=>auth-allowed.
+    ENDIF.
+    IF requested_authorizations-%update = if_abap_behv=>mk-on.
+      result-%update = if_abap_behv=>auth-allowed.
+    ENDIF.
+    IF requested_authorizations-%delete = if_abap_behv=>mk-on.
+      result-%delete = if_abap_behv=>auth-allowed.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD get_instance_features.
+    " Which buttons are active depends on the order status:
+    "   Confirm  - only for open orders
+    "   Cancel   - for open and confirmed orders
+    "   Edit     - not for cancelled orders
+    "   Delete   - only for open orders
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )
+      RESULT DATA(orders)
+      FAILED failed.
+
+    result = VALUE #( FOR sales_order IN orders
+      ( %tky                 = sales_order-%tky
+        %update              = COND #( WHEN sales_order-OverallStatus = order_status-cancelled
+                                       THEN if_abap_behv=>fc-o-disabled
+                                       ELSE if_abap_behv=>fc-o-enabled )
+        %delete              = COND #( WHEN sales_order-OverallStatus = order_status-open
+                                       THEN if_abap_behv=>fc-o-enabled
+                                       ELSE if_abap_behv=>fc-o-disabled )
+        %action-confirmOrder = COND #( WHEN sales_order-OverallStatus = order_status-open
+                                       THEN if_abap_behv=>fc-o-enabled
+                                       ELSE if_abap_behv=>fc-o-disabled )
+        %action-cancelOrder  = COND #( WHEN sales_order-OverallStatus = order_status-cancelled
+                                       THEN if_abap_behv=>fc-o-disabled
+                                       ELSE if_abap_behv=>fc-o-enabled ) ) ).
+  ENDMETHOD.
+
+
+  METHOD confirmOrder.
+    MODIFY ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        UPDATE FIELDS ( OverallStatus )
+        WITH VALUE #( FOR key IN keys
+                      ( %tky          = key-%tky
+                        OverallStatus = order_status-confirmed ) )
+      FAILED failed
+      REPORTED reported.
+
+    " Return the changed orders so the UI refreshes them
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    result = VALUE #( FOR sales_order IN orders
+                      ( %tky   = sales_order-%tky
+                        %param = sales_order ) ).
+  ENDMETHOD.
+
+
+  METHOD cancelOrder.
+    MODIFY ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        UPDATE FIELDS ( OverallStatus )
+        WITH VALUE #( FOR key IN keys
+                      ( %tky          = key-%tky
+                        OverallStatus = order_status-cancelled ) )
+      FAILED failed
+      REPORTED reported.
+
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    result = VALUE #( FOR sales_order IN orders
+                      ( %tky   = sales_order-%tky
+                        %param = sales_order ) ).
+  ENDMETHOD.
+
+
+  METHOD setInitialValues.
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        FIELDS ( OrderID OrderDate CurrencyCode ) WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    " Only orders that do not have a number yet
+    DELETE orders WHERE OrderID IS NOT INITIAL.
+    IF orders IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " Next order number = highest number so far + 1
+    SELECT SINGLE FROM zso26_head
+      FIELDS MAX( order_id )
+      INTO @DATA(max_order_id).
+
+    DATA(today) = cl_abap_context_info=>get_system_date( ).
+
+    MODIFY ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        UPDATE FIELDS ( OrderID OrderDate CurrencyCode OverallStatus )
+        WITH VALUE #( FOR sales_order IN orders INDEX INTO i
+                      ( %tky          = sales_order-%tky
+                        OrderID       = max_order_id + i
+                        OrderDate     = COND #( WHEN sales_order-OrderDate IS INITIAL
+                                                THEN today
+                                                ELSE sales_order-OrderDate )
+                        CurrencyCode  = COND #( WHEN sales_order-CurrencyCode IS INITIAL
+                                                THEN 'INR'
+                                                ELSE sales_order-CurrencyCode )
+                        OverallStatus = order_status-open ) )
+      REPORTED DATA(update_reported).
+
+    reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
+
+  METHOD validateCustomer.
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        FIELDS ( CustomerName SalesOrg ) WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    LOOP AT orders INTO DATA(sales_order).
+      IF sales_order-CustomerName IS INITIAL.
+        APPEND VALUE #( %tky = sales_order-%tky ) TO failed-salesorder.
+        APPEND VALUE #( %tky                  = sales_order-%tky
+                        %msg                  = new_message_with_text(
+                                                  severity = if_abap_behv_message=>severity-error
+                                                  text     = 'Enter a customer name' )
+                        %element-CustomerName = if_abap_behv=>mk-on ) TO reported-salesorder.
+      ENDIF.
+
+      IF sales_order-SalesOrg IS INITIAL.
+        APPEND VALUE #( %tky = sales_order-%tky ) TO failed-salesorder.
+        APPEND VALUE #( %tky              = sales_order-%tky
+                        %msg              = new_message_with_text(
+                                              severity = if_abap_behv_message=>severity-error
+                                              text     = 'Enter a sales organization' )
+                        %element-SalesOrg = if_abap_behv=>mk-on ) TO reported-salesorder.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD validateDates.
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder
+        FIELDS ( OrderDate DeliveryDate ) WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    LOOP AT orders INTO DATA(sales_order).
+      IF sales_order-DeliveryDate IS NOT INITIAL AND sales_order-DeliveryDate < sales_order-OrderDate.
+        APPEND VALUE #( %tky = sales_order-%tky ) TO failed-salesorder.
+        APPEND VALUE #( %tky                  = sales_order-%tky
+                        %msg                  = new_message_with_text(
+                                                  severity = if_abap_behv_message=>severity-error
+                                                  text     = 'Delivery date cannot be before the order date' )
+                        %element-DeliveryDate = if_abap_behv=>mk-on ) TO reported-salesorder.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+"! Business logic for the Sales Order items
+CLASS lhc_item DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS setItemDefaults FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR Item~setItemDefaults.
+
+    METHODS calculateNetAmount FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR Item~calculateNetAmount.
+
+    METHODS validateQuantity FOR VALIDATE ON SAVE
+      IMPORTING keys FOR Item~validateQuantity.
+ENDCLASS.
+
+
+CLASS lhc_item IMPLEMENTATION.
+
+  METHOD setItemDefaults.
+    DATA updates      TYPE TABLE FOR UPDATE zr_so26_salesorder\\Item.
+    DATA next_item_no TYPE i.
+
+    " The new items
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item
+        FIELDS ( OrderUUID ItemNo QuantityUnit ) WITH CORRESPONDING #( keys )
+      RESULT DATA(new_items).
+
+    " Their sales orders, to copy the currency
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item BY \_SalesOrder
+        FIELDS ( CurrencyCode ) WITH CORRESPONDING #( keys )
+      RESULT DATA(orders).
+
+    " All items of these orders (saved ones and new ones)
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY SalesOrder BY \_Item
+        FIELDS ( OrderUUID ItemNo ) WITH CORRESPONDING #( orders )
+      RESULT DATA(all_items).
+
+    LOOP AT new_items INTO DATA(new_item) WHERE ItemNo IS INITIAL.
+      " Next item number = highest number in this order + 10
+      next_item_no = 0.
+      LOOP AT all_items INTO DATA(existing_item) WHERE OrderUUID = new_item-OrderUUID.
+        IF existing_item-ItemNo > next_item_no.
+          next_item_no = existing_item-ItemNo.
+        ENDIF.
+      ENDLOOP.
+      next_item_no = next_item_no + 10.
+
+      " Remember the number, so a second new item of the same order gets the next one
+      LOOP AT all_items ASSIGNING FIELD-SYMBOL(<item>) WHERE ItemUUID = new_item-ItemUUID.
+        <item>-ItemNo = next_item_no.
+      ENDLOOP.
+
+      APPEND VALUE #( %tky         = new_item-%tky
+                      ItemNo       = next_item_no
+                      QuantityUnit = COND #( WHEN new_item-QuantityUnit IS INITIAL
+                                             THEN 'EA'
+                                             ELSE new_item-QuantityUnit )
+                      CurrencyCode = VALUE #( orders[ OrderUUID = new_item-OrderUUID ]-CurrencyCode OPTIONAL ) )
+             TO updates.
+    ENDLOOP.
+
+    IF updates IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    MODIFY ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item
+        UPDATE FIELDS ( ItemNo QuantityUnit CurrencyCode ) WITH updates
+      REPORTED DATA(update_reported).
+
+    reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
+
+  METHOD calculateNetAmount.
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item
+        FIELDS ( Quantity NetPrice ) WITH CORRESPONDING #( keys )
+      RESULT DATA(items).
+
+    MODIFY ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item
+        UPDATE FIELDS ( NetAmount )
+        WITH VALUE #( FOR item IN items
+                      ( %tky      = item-%tky
+                        NetAmount = item-Quantity * item-NetPrice ) )
+      REPORTED DATA(update_reported).
+
+    reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
+
+  METHOD validateQuantity.
+    READ ENTITIES OF zr_so26_salesorder IN LOCAL MODE
+      ENTITY Item
+        FIELDS ( Quantity ) WITH CORRESPONDING #( keys )
+      RESULT DATA(items).
+
+    LOOP AT items INTO DATA(item) WHERE Quantity <= 0.
+      APPEND VALUE #( %tky = item-%tky ) TO failed-item.
+      APPEND VALUE #( %tky              = item-%tky
+                      %msg              = new_message_with_text(
+                                            severity = if_abap_behv_message=>severity-error
+                                            text     = 'Quantity must be greater than zero' )
+                      %element-Quantity = if_abap_behv=>mk-on ) TO reported-item.
+    ENDLOOP.
+  ENDMETHOD.
+
+ENDCLASS.

@@ -1,0 +1,24 @@
+@EndUserText.label : 'Sales Order Item'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zso26_item {
+
+  key client            : abap.clnt not null;
+  key item_uuid         : sysuuid_x16 not null;
+  order_uuid            : sysuuid_x16;
+  item_no               : abap.numc(6);
+  product_id            : abap.char(18);
+  product_name          : abap.char(60);
+  @Semantics.quantity.unitOfMeasure : 'zso26_item.quantity_unit'
+  quantity              : abap.quan(13,3);
+  quantity_unit         : abap.unit(3);
+  @Semantics.amount.currencyCode : 'zso26_item.currency_code'
+  net_price             : abap.curr(15,2);
+  @Semantics.amount.currencyCode : 'zso26_item.currency_code'
+  net_amount            : abap.curr(15,2);
+  currency_code         : abap.cuky;
+  local_last_changed_at : abp_locinst_lastchange_tstmpl;
+
+}
